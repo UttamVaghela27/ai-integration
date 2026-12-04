@@ -11,10 +11,21 @@ import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = config.clientUrl
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.use(helmet({ crossOriginResourcePolicy: false }));
   app.use(
     cors({
-      origin: config.clientUrl,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      },
       credentials: true,
     })
   );
