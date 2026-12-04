@@ -11,19 +11,30 @@ import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = config.clientUrl
+  const configuredOrigins = config.clientUrl
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+
+  const allowedOrigins = new Set([
+    ...configuredOrigins,
+    'https://ai-integration-client.vercel.app',
+    'http://localhost:5173',
+  ]);
 
   app.use(helmet({ crossOriginResourcePolicy: false }));
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.has(normalized)) {
           callback(null, true);
         } else {
-          callback(new Error('Not allowed by CORS'));
+          callback(null, false);
         }
       },
       credentials: true,
